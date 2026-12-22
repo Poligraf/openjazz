@@ -33,6 +33,7 @@
 	#include <SDL_audio.h>
 #endif
 #include <psmplug.h>
+#include <cstring>
 #include <cassert>
 
 // default configuration
