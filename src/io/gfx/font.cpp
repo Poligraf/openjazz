@@ -615,7 +615,7 @@ void Font::mapPalette (int start, int length, int newStart, int newLength) {
 
 	for (int i = 0; i < length; i++) {
 		palette[i].r = palette[i].g = palette[i].b = (i * newLength / length) + newStart;
-#if OJ_SDL3 || OJ_SDL3
+#if OJ_SDL3 || OJ_SDL2
 		palette[i].a = 0xFF;
 #endif
 	}
