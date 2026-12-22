@@ -202,7 +202,19 @@ void pandoryLogDisplay (SDL_Renderer *renderer, int w, int h) {
 
 #ifdef PANDORY_TEST
 // ---------------- host test build only ----------------
+#ifdef PANDORY_PGO_TRAIN
+extern "C" void __gcov_flush ();
+#endif
+
 namespace {
+// _exit() skips the exit handlers, so a training build writes its profile first
+void leave (int code) {
+#ifdef PANDORY_PGO_TRAIN
+	__gcov_flush();
+#endif
+	_exit(code);
+}
+
 int frame = 0;
 int levelStart = 0;
 const char *screenName = "start";
@@ -267,9 +279,9 @@ void pandoryTestState () {
 	if (end && levelStart && frame - levelStart >= atoi(end)) {
 		printf("STATE end\n");
 		fflush(stdout);
-		_exit(3);
+		leave(3);
 	}
-	if (frame > 6000) _exit(4);
+	if (frame > 6000) leave(4);
 }
 
 void pandoryTestShot (SDL_Renderer *renderer) {
