@@ -12,6 +12,12 @@ void pandoryFrameEnd ();                    ///< after SDL_RenderPresent
 void pandoryScaleRenderer (SDL_Renderer *renderer, int w, int h); ///< integer / fit / stretch
 void pandoryLogDisplay (SDL_Renderer *renderer, int w, int h);
 
+/// Parts of a frame that the profile reports separately
+enum PandoryPart { PP_SLEEP, PP_INPUT, PP_STEP, PP_DRAW, PP_SOUND, PP_COUNT };
+double pandoryNow ();                            ///< ms, 0 when not profiling
+void pandoryAdd (PandoryPart part, double since); ///< time from since to now
+void pandoryStepped ();                          ///< one game step ran
+
 #ifdef PANDORY_TEST
 // Host test build only: scripted keys, a state line per frame, screenshots.
 void pandoryTestWindow (SDL_Window *window);

@@ -523,7 +523,13 @@ int loop (LoopType type, PaletteEffect* paletteEffects, bool effectsStopped) {
 	if (globalTicks - prevTicks < frameMs) {
 
 		// Limit framerate
+#ifdef PANDORY
+		double slept = pandoryNow();
+#endif
 		SDL_Delay(frameMs + prevTicks - globalTicks);
+#ifdef PANDORY
+		pandoryAdd(PP_SLEEP, slept);
+#endif
 		globalTicks = SDL_GetTicks();
 
 	}
@@ -536,6 +542,9 @@ int loop (LoopType type, PaletteEffect* paletteEffects, bool effectsStopped) {
 	pandoryTestKeys();
 #endif
 
+#ifdef PANDORY
+	double input = pandoryNow();
+#endif
 	// Process system events
 	while (SDL_PollEvent(&event)) {
 
@@ -570,6 +579,9 @@ int loop (LoopType type, PaletteEffect* paletteEffects, bool effectsStopped) {
 	}
 
 	controls.loop();
+#ifdef PANDORY
+	pandoryAdd(PP_INPUT, input);
+#endif
 
 #ifdef PANDORY_TEST
 	pandoryTestState();

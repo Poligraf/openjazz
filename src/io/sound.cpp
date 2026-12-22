@@ -33,6 +33,9 @@
 	#include <SDL_audio.h>
 #endif
 #include <psmplug.h>
+#ifdef PANDORY
+	#include "pandory.h"
+#endif
 #include <cstdlib>
 #include <cstring>
 #include <cassert>
@@ -139,6 +142,12 @@ namespace {
 	 * @param len Length of data to be placed in the output stream
 	 */
 	void audioCallback (void * /*userdata*/, unsigned char * stream, int len) {
+#ifdef PANDORY
+		struct Timed {
+			double start = pandoryNow();
+			~Timed () { pandoryAdd(PP_SOUND, start); }
+		} timed;
+#endif
 		// Clear audio buffer
 		memset(stream, '\0', len * sizeof(unsigned char));
 

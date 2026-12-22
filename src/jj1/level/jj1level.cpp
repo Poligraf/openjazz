@@ -808,6 +808,10 @@ int JJ1Level::play () {
 		}
 
 
+#ifdef PANDORY
+		double part = pandoryNow();
+#endif
+
 		// Process frame-by-frame activity
 
 		while (getTimeChange() >= T_STEP) {
@@ -820,6 +824,9 @@ int JJ1Level::play () {
 
 			ret = step();
 			steps++;
+#ifdef PANDORY
+			pandoryStepped();
+#endif
 
 			if (ret) return ret;
 
@@ -829,9 +836,17 @@ int JJ1Level::play () {
 		}
 
 
+#ifdef PANDORY
+		pandoryAdd(PP_STEP, part);
+		part = pandoryNow();
+#endif
+
 		// Draw the graphics
 
 		draw();
+#ifdef PANDORY
+		pandoryAdd(PP_DRAW, part);
+#endif
 
 
 		// If paused, draw "PAUSE"

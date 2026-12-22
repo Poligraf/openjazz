@@ -20,6 +20,36 @@ bool profiling = false;
 double frameStart = 0, windowStart = 0, lastEnd = 0;
 double pictureSum = 0, gameSum = 0;
 int frames = 0;
+double partSum[PP_COUNT], partMost[PP_COUNT];
+int partCount[PP_COUNT];
+double cpuStart = 0;
+int steps = 0;
+
+// CPU time of the calling thread, ms
+double threadCpu () {
+	struct timespec t;
+	clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t);
+	return t.tv_sec * 1000.0 + t.tv_nsec / 1e6;
+}
+
+int cpuMHz () {
+	FILE *f = fopen("/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq", "r");
+	int khz = 0;
+	if (f) {
+		if (fscanf(f, "%d", &khz) != 1) khz = 0;
+		fclose(f);
+	}
+	return khz / 1000;
+}
+
+void resetParts () {
+	for (int i = 0; i < PP_COUNT; i++) {
+		partSum[i] = partMost[i] = 0;
+		partCount[i] = 0;
+	}
+	cpuStart = threadCpu();
+	steps = 0;
+}
 
 double now () {
 	struct timespec t;
@@ -88,6 +118,23 @@ void pandoryStart () {
 	LOG_INFO("profile: %s", profiling ? "on" : "off (set OPENJAZZ_PROFILE=1 in the launcher)");
 }
 
+double pandoryNow () {
+	return profiling ? now() : 0;
+}
+
+// PP_SOUND is added by the audio thread; a rare torn read only spoils one line
+void pandoryAdd (PandoryPart part, double since) {
+	if (!profiling) return;
+	double ms = now() - since;
+	partSum[part] += ms;
+	if (ms > partMost[part]) partMost[part] = ms;
+	partCount[part]++;
+}
+
+void pandoryStepped () {
+	if (profiling) steps++;
+}
+
 void pandoryFrameBegin () {
 	if (profiling) frameStart = now();
 }
@@ -99,6 +146,7 @@ void pandoryFrameEnd () {
 		windowStart = lastEnd = end;
 		pictureSum = gameSum = 0;
 		frames = 0;
+		resetParts();
 		return;
 	}
 	pictureSum += end - frameStart;
@@ -107,6 +155,13 @@ void pandoryFrameEnd () {
 	if (++frames == 120) {
 		LOG_INFO("profile: %.1f fps | game+wait %.1f picture %.1f ms a frame",
 			frames * 1000.0 / (end - windowStart), gameSum / frames, pictureSum / frames);
+		LOG_INFO("where: sleep %.1f input %.1f step %.1f (%.1f a frame) draw %.1f | main thread cpu %.1f ms a frame"
+			" | sound %.1f ms a call, most %.1f, %.0f%% of one core | %d MHz",
+			partSum[PP_SLEEP] / frames, partSum[PP_INPUT] / frames, partSum[PP_STEP] / frames,
+			(double)steps / frames, partSum[PP_DRAW] / frames, (threadCpu() - cpuStart) / frames,
+			partCount[PP_SOUND] ? partSum[PP_SOUND] / partCount[PP_SOUND] : 0, partMost[PP_SOUND],
+			100 * partSum[PP_SOUND] / (end - windowStart), cpuMHz());
+		resetParts();
 		windowStart = end;
 		pictureSum = gameSum = 0;
 		frames = 0;
