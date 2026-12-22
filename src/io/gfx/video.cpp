@@ -944,6 +944,16 @@ void Video::enableColorKey (SDL_Surface* surface, unsigned int index) {
 	SDL_SetSurfaceColorKey(surface, true, index);
 #elif OJ_SDL2
 	SDL_SetColorKey(surface, SDL_TRUE, index);
+
+	// SDL 2.0.7 also makes the key's palette entry transparent. Keying goes by
+	// index, and the changed entry makes a later blit into this surface remap
+	// the key colour to its neighbour, so make the entry opaque again.
+	SDL_Palette *pal = surface->format->palette;
+	if (pal && index < static_cast<unsigned int>(pal->ncolors)) {
+		SDL_Color colour = pal->colors[index];
+		colour.a = 0xFF;
+		SDL_SetPaletteColors(pal, &colour, index, 1);
+	}
 #else
 	SDL_SetColorKey(surface, SDL_SRCCOLORKEY, index);
 #endif
