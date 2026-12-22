@@ -39,6 +39,7 @@ Extract the zip onto the root of the card and put the game data into `pandory/op
 ```sh
 sh ports/pandory/tests/buttons_test.sh <data folder> build/host-test
 sh ports/pandory/tests/scaling_test.sh <data folder> build/host-test/OpenJazz /tmp/shots
+sh ports/pandory/tests/text_test.sh <data folder>                     # menu text, device SDL under qemu
 ```
 
 `tests/` needs PC SDL2 development files. Test hooks compile only with `-DPANDORY_TEST`.
