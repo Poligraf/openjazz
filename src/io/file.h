@@ -29,6 +29,17 @@
 #include <stdio.h>
 #include <memory>
 
+// Types
+
+enum pathType {
+	PATH_TYPE_INVALID = 0,     ///< Invalid directory, do not use
+	PATH_TYPE_SYSTEM = 1 << 0, ///< Read-only system directory
+	PATH_TYPE_CONFIG = 1 << 1, ///< User writable configuration directory
+	PATH_TYPE_GAME = 1 << 2,   ///< Directory containing game data
+	PATH_TYPE_TEMP = 1 << 3,   ///< User writable temporary directory
+	PATH_TYPE_ANY =  1 << 4    ///< Special case: any type
+};
+
 // Classes
 
 struct SDL_Surface;
@@ -48,24 +59,29 @@ class File {
 		File                           (const char* name, int pathType, bool write = false);
 		~File                          ();
 
+		static bool        exists      (const char *fileName, int pathType = PATH_TYPE_ANY);
+
 		int                getSize     ();
-		void               seek        (int offset, bool reset = false);
+		void               seek        (int offset, bool reset);
+		int                seek        (int offset, int origin = SEEK_CUR);
 		int                tell        ();
+		int                read        (void *buffer, int size, int count);
 		unsigned char      loadChar    ();
-		void               storeChar   (unsigned char val);
+		void               storeChar   (const unsigned char val);
 		unsigned short int loadShort   ();
 		unsigned short int loadShort   (unsigned short int max);
-		void               storeShort  (unsigned short int val);
+		void               storeShort  (const unsigned short int val);
 		signed int         loadInt     ();
-		void               storeInt    (signed int val);
-		void               storeData   (void* data, int length);
+		void               storeInt    (const signed int val);
+		char*              loadString  (int length);
+		void               storeString (const char *string);
+		void               storeData   (const void* data, int length);
 		unsigned char*     loadBlock   (int length);
 		unsigned char*     loadRLE     (int length, bool checkSize = true);
 		void               skipRLE     ();
 		unsigned char*     loadLZ      (int compressedLength, int length);
 		char*              loadTerminatedString (int maxSize = 0);
 		char*              loadFileName();
-		char*              loadString  (int length);
 		SDL_Surface*       loadSurface (int width, int height, bool checkSize = true);
 		unsigned char*     loadPixels  (int length);
 		unsigned char*     loadPixels  (int length, int key);
@@ -77,15 +93,6 @@ using FilePtr = std::unique_ptr<File>;
 
 
 /// Directory path
-
-enum path_type {
-	PATH_TYPE_INVALID = 0,     ///< Invalid directory, do not use
-	PATH_TYPE_SYSTEM = 1 << 0, ///< Read-only system directory
-	PATH_TYPE_CONFIG = 1 << 1, ///< User writable configuration directory
-	PATH_TYPE_GAME = 1 << 2,   ///< Directory containing game data
-	PATH_TYPE_TEMP = 1 << 3,   ///< User writable temporary directory
-	PATH_TYPE_ANY =  1 << 4    ///< Special case: any type
-};
 
 class Path {
 
@@ -107,6 +114,7 @@ class PathMgr {
 		~PathMgr();
 
 		bool add(char* newPath, int newPathType = PATH_TYPE_ANY);
+		const char* getTemp();
 
 		Path* paths;
 

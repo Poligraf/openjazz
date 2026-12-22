@@ -23,13 +23,9 @@
 #ifndef _BASELEVEL_H
 #define _BASELEVEL_H
 
+#include "SDL_wrapper.h"
 #include "menu/menu.h"
 
-#ifdef OJ_SDL3
-	#include <SDL3/SDL.h>
-#else
-	#include <SDL.h>
-#endif
 
 // Macros
 
@@ -80,7 +76,6 @@ enum LevelStage {
 
 };
 
-
 // Classes
 
 class Anim;
@@ -94,8 +89,12 @@ class Level {
 
 	private:
 		const char* menuOptions[6];
+		int         nMenuOptions;
 		SetupMenu   setupMenu; ///< Setup menu to run on the player's command
 		FileMenu    fileMenu; ///< Save and Load menus to run on the player's command
+#if OJ_DEBUG
+		DebugMenu   debugMenu;
+#endif
 
 		int select (bool& menu, int option);
 
@@ -125,6 +124,7 @@ class Level {
 			unsigned char textPalIndex, unsigned char selectedTextPalIndex,
 			int textPalSpan);
 		int  loop          (bool& menu, int& option, bool& message);
+		virtual bool handleSave (int /*slot*/) { return false; }
 
 	public:
 		explicit Level(Game* owner);
@@ -134,7 +134,6 @@ class Level {
 		LevelStage   getStage ();
 		void         setStage (LevelStage stage);
 		virtual void receive  (unsigned char* buffer) = 0;
-
 };
 
 

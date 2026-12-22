@@ -200,6 +200,9 @@ class JJ1Level : public Level {
 
 	private:
 		SDL_Surface*  tileSet; ///< Tile images
+#if OJ_DEBUG
+		SDL_Surface*  maskedTileset; ///< Tile images with applied mask
+#endif
 		SDL_Surface*  panel; ///< HUD background image
 		SDL_Surface*  panelBG[2]; ///< HUD background image borders
 		SDL_Surface*  panelAmmo[6]; ///< HUD ammo type images
@@ -251,6 +254,7 @@ class JJ1Level : public Level {
 		int  load (char* fileName, bool checkpoint);
 		int  step ();
 		void draw ();
+		bool handleSave (int slot) override;
 
 	public:
 		JJ1EventPath path[PATHS]; ///< Pre-defined event movement paths

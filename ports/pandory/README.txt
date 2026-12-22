@@ -31,11 +31,13 @@ PICTURE
   the level, smaller on screen).
 
 SAVING
-  The "save game" menu entry does nothing: the upstream engine cannot write save files yet.
-  "Load game" reads SAVE.0 - SAVE.3 made by the original DOS game.
+  Game menu > "save game" writes one of four slots; "load game" brings it back at the start
+  of that level, with its difficulty. Saves use the original game's format, so SAVE.0 -
+  SAVE.3 from the DOS game can be loaded too (put them in data/). The name is fixed.
 
 FILES IT CREATES
   openjazz.cfg   settings (delete to reset; setup changes are kept here)
+  SAVE.0 - .3    your saved games
   openjazz.log   log of the last run. An empty file named "nolog" stops it.
 
 NOT INCLUDED

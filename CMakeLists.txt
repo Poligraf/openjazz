@@ -56,6 +56,9 @@ set(OJ_SOURCES
 	src/logo.h
 	src/loop.h
 	src/main.cpp
+	src/debug.h
+	src/debug.cpp
+	src/menu/debugmenu.cpp
 	src/menu/filemenu.cpp
 	src/menu/gamemenu.cpp
 	src/menu/mainmenu.cpp
@@ -70,6 +73,7 @@ set(OJ_SOURCES
 	src/platforms/platform_interface.h
 	src/player/player.cpp
 	src/player/player.h
+	src/SDL_wrapper.h
 	src/setup.cpp
 	src/setup.h
 	src/types.h
@@ -117,7 +121,18 @@ else()
 	add_executable(OpenJazz ${OJ_SOURCES})
 endif()
 target_include_directories(OpenJazz PUBLIC src)
-target_link_libraries(OpenJazz ${OJ_LIBS_HOST})
+target_link_libraries(OpenJazz PRIVATE ${OJ_LIBS_HOST})
+
+# warnings
+if(MSVC)
+	target_compile_options(OpenJazz PRIVATE /W4)
+else()
+	target_compile_options(OpenJazz PRIVATE -Wall -Wextra)
+endif()
+
+# build type
+
+target_compile_definitions(OpenJazz PRIVATE $<$<CONFIG:Debug>:OJ_DEBUG>)
 
 # portable mode
 
@@ -147,8 +162,10 @@ add_subdirectory(ext)
 # external libraries
 
 if(ANDROID)
-	target_compile_definitions(OpenJazz PRIVATE OJ_SDL2)
-	set(SDL_STATUS "SDL2 (bundled)")
+	find_package(SDL3 REQUIRED CONFIG)
+	target_compile_definitions(OpenJazz PRIVATE OJ_SDL3)
+	target_link_libraries(OpenJazz PRIVATE SDL3::SDL3)
+	set(SDL_STATUS "SDL3 (android prefab)")
 elseif(EMSCRIPTEN)
 	# emscripten ships a "port" of SDL2, no linking necessary
 	target_compile_options(OpenJazz PRIVATE "--use-port=sdl2;-flto;-fexceptions")
@@ -158,7 +175,7 @@ elseif(LEGACY_SDL)
 	find_package(SDL REQUIRED)
 	target_compile_definitions(OpenJazz PRIVATE OJ_SDL1)
 	target_include_directories(OpenJazz PRIVATE ${SDL_INCLUDE_DIR})
-	target_link_libraries(OpenJazz ${SDL_LIBRARY})
+	target_link_libraries(OpenJazz PRIVATE ${SDL_LIBRARY})
 	set(SDL_STATUS "SDL1.2 (legacy)")
 else()
 	set(SDL_VERSION "2" CACHE STRING "SDL Version to use (2 or 3")
@@ -167,17 +184,17 @@ else()
 		find_package(SDL2 REQUIRED)
 		target_compile_definitions(OpenJazz PRIVATE OJ_SDL2)
 		if(WIN32 OR WII) # TODO: figure out, which other platforms need this
-			target_link_libraries(OpenJazz SDL2::SDL2main)
+			target_link_libraries(OpenJazz PRIVATE SDL2::SDL2main)
 		endif()
 		if(PSP)
 			target_compile_definitions(OpenJazz PRIVATE SDL_MAIN_HANDLED)
 		endif()
-		target_link_libraries(OpenJazz SDL2::SDL2)
+		target_link_libraries(OpenJazz PRIVATE SDL2::SDL2)
 		set(SDL_STATUS "SDL2")
 	else()
 		find_package(SDL3 3.4.0 REQUIRED)
 		target_compile_definitions(OpenJazz PRIVATE OJ_SDL3)
-		target_link_libraries(OpenJazz SDL3::SDL3)
+		target_link_libraries(OpenJazz PRIVATE SDL3::SDL3)
 		set(SDL_STATUS "SDL3")
 	endif()
 endif()
@@ -207,7 +224,7 @@ if(NETWORK)
 		endif()
 	endif()
 	if(OJ_LIBS_NET)
-		target_link_libraries(OpenJazz ${OJ_LIBS_NET})
+		target_link_libraries(OpenJazz PRIVATE ${OJ_LIBS_NET})
 	endif()
 endif()
 
@@ -315,7 +332,7 @@ elseif(ANDROID)
 	target_sources(OpenJazz PRIVATE
 		src/platforms/android.cpp
 		src/platforms/android.h)
-	target_link_libraries(OpenJazz -lGLESv1_CM -lGLESv2 -lOpenSLES -llog -landroid)
+	target_link_libraries(OpenJazz PRIVATE -lGLESv1_CM -lGLESv2 -lOpenSLES -llog -landroid)
 elseif(RISCOS)
 	target_sources(OpenJazz PRIVATE
 		src/platforms/riscos.cpp
@@ -326,7 +343,7 @@ elseif(3DS)
 	target_sources(OpenJazz PRIVATE
 		src/platforms/3ds.cpp
 		src/platforms/3ds.h)
-	target_link_libraries(OpenJazz -lcitro3d)
+	target_link_libraries(OpenJazz PRIVATE -lcitro3d)
 	ctr_generate_smdh(OpenJazz.smdh
 		NAME "OpenJazz"
 		DESCRIPTION "Jack Jazzrabbit 1 game engine reimplementation"
@@ -351,13 +368,13 @@ elseif(WII)
 	target_sources(OpenJazz PRIVATE
 		src/platforms/wii.cpp
 		src/platforms/wii.h)
-	target_link_libraries(OpenJazz -laesnd -lfat -lwiikeyboard)
+	target_link_libraries(OpenJazz PRIVATE -laesnd -lfat -lwiikeyboard)
 	ogc_create_dol(OpenJazz)
 elseif(PSP)
 	target_sources(OpenJazz PRIVATE
 		src/platforms/psp.cpp
 		src/platforms/psp.h)
-	target_link_libraries(OpenJazz
+	target_link_libraries(OpenJazz PRIVATE
 		-lGL -lpspdebug -lpspgu -lpspctrl -lpspge -lpspdisplay -lpsphprm -lpspvfpu -lpspaudio -lpspirkeyb -lpsppower)
 	create_pbp_file(TARGET OpenJazz
 		TITLE "\"Jazz Jackrabbit (OpenJazz)\""
@@ -389,7 +406,7 @@ elseif(UNIX)
 	target_sources(OpenJazz PRIVATE
 		src/platforms/xdg.cpp
 		src/platforms/xdg.h)
-	target_link_libraries(OpenJazz -lm)
+	target_link_libraries(OpenJazz PRIVATE -lm)
 endif()
 
 # installation
@@ -493,10 +510,10 @@ if(ASCIIDOCTOR_EXECUTABLE)
 		add_custom_target(man ALL DEPENDS ${MAN_PATH})
 		install(FILES ${CMAKE_CURRENT_BINARY_DIR}/${MAN_PATH}
 			DESTINATION ${CMAKE_INSTALL_MANDIR}/man6)
-		set(MANUAL_STATUS "Generated")
+		set(MANUAL_STATUS "Generated (target 'man')")
 	else()
 		add_custom_target(man DEPENDS ${MAN_PATH})
-		set(MANUAL_STATUS "Optional")
+		set(MANUAL_STATUS "Optional (target 'man')")
 	endif()
 else()
 	# distribution archive?
@@ -511,7 +528,8 @@ unset(MAN_PATH)
 
 # doxygen source documentation
 
-find_package(Doxygen)
+set(DOXYGEN_STATUS "Not available")
+find_package(Doxygen QUIET)
 if(DOXYGEN_FOUND)
 	set(OJ_VERSION_DOX ${PROJECT_VERSION})
 	if(OJ_VERSION_GIT)
@@ -524,6 +542,7 @@ if(DOXYGEN_FOUND)
 		WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/doc
 		COMMENT "Generating source documentation with Doxygen"
 		VERBATIM)
+	set(DOXYGEN_STATUS "Enabled, doxygen (target 'doc')")
 endif()
 
 # Print short summary
@@ -532,6 +551,7 @@ message(STATUS "")
 message(STATUS "OpenJazz")
 message(STATUS "========")
 message(STATUS "Version: ${PROJECT_VERSION}")
+message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 if(GIT_STATUS)
 	message(STATUS "Git status: ${GIT_STATUS}")
 endif()
@@ -542,14 +562,17 @@ if(ROMFS)
 endif()
 message(STATUS "Network: ${NETWORK_STATUS}")
 message(STATUS "Scaling: ${SCALE_STATUS}")
+message(STATUS "Music: Enabled, ${XMP_STATUS}")
 if(DATAPATH)
 	message(STATUS "Additional/System Game Data Path: \"${DATAPATH}\"")
 endif()
-message(STATUS "Manual page: ${MANUAL_STATUS}")
 message(STATUS "Portable Engine: ${PORTABLE_STATUS}")
-if(DOXYGEN_FOUND)
-	message(STATUS "Source Documentation: doxygen")
-endif()
+message(STATUS "Manual page: ${MANUAL_STATUS}")
+message(STATUS "Source Documentation: ${DOXYGEN_STATUS}")
+message(STATUS "Compiler launcher: ${CCACHE_STATUS}")
+message(STATUS "Building with address sanitizer: ${ASAN_STATUS}")
+message(STATUS "Source code formatter: ${ASTYLE_STATUS}")
+message(STATUS "Static analysis tool: ${CPPCHECK_STATUS}")
 message(STATUS "")
 message(STATUS "In case something goes wrong, report bugs to ${OJ_BUGREPORT}")
 message(STATUS "")

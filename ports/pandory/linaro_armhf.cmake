@@ -16,3 +16,5 @@ set(CMAKE_C_FLAGS_INIT   "-mcpu=cortex-a7 -mfpu=neon-vfpv4 -mfloat-abi=hard -fsi
 set(CMAKE_CXX_FLAGS_INIT "-mcpu=cortex-a7 -mfpu=neon-vfpv4 -mfloat-abi=hard -fsigned-char")
 set(CMAKE_C_FLAGS_RELEASE "-O3 -DNDEBUG" CACHE STRING "")
 set(CMAKE_SKIP_RPATH TRUE)
+# the bundled music player, never a libxmp found on the build PC
+set(CMAKE_DISABLE_FIND_PACKAGE_libxmp TRUE)

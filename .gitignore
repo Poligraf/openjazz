@@ -1,19 +1,17 @@
 OpenJazz
 openjazz.cfg
 openjazz.log
+openjazz-log.html
 *.exe
 *.a
 *.o
-
-# Makefile stamp
-.mk-stamp-depr
 
 # CMake
 CMakeCache.txt
 CMakeFiles/
 *.cmake
 !/builds/cmake/*.cmake
-ext/Makefile
+Makefile
 build.ninja
 CMakeUserPresets.json
 # CMake builds
@@ -50,6 +48,8 @@ EBOOT.PBP
 # Android
 builds/android/.gradle/
 builds/android/app/.cxx/
+*.aar
+*.app
 
 # distribution archives
 openjazz-*.tar.*

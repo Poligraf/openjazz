@@ -28,8 +28,11 @@ def press(at, code, hold=4, level=True):
 INTO_LEVEL = ';'.join([press(40, START, 3, False), press(100, A, 3, False), press(140, A, 3, False),
                        press(180, A, 3, False), press(215, START, 3, False)])
 
-def run(keys, end=None, into=True, save=None):
+def run(keys, end=None, into=True, seed={}):
     work = tempfile.mkdtemp()
+    for name, data in seed.items():
+        with open(os.path.join(work, name), 'wb') as f:
+            f.write(data)
     env = dict(os.environ, HOME=work, SDL_VIDEODRIVER='offscreen', SDL_RENDER_DRIVER='software',
                SDL_AUDIODRIVER='dummy', OPENJAZZ_TEST_WINDOW='640x480',
                OPENJAZZ_TEST_KEYS=(INTO_LEVEL + ';' if into else '') + keys)
@@ -44,7 +47,10 @@ def run(keys, end=None, into=True, save=None):
             s = {k: int(v) for k, v in s.items()}
             s.update(frame=int(m.group(1)), L=int(m.group(2)), screen=m.group(3), ctl=m.group(5))
             states.append(s)
-    files = os.listdir(work)
+    files = {}
+    for name in os.listdir(work):
+        with open(os.path.join(work, name), 'rb') as f:
+            files[name] = f.read()
     shutil.rmtree(work)
     return r.returncode, states, files
 
@@ -97,11 +103,19 @@ check('game menu "quit game" leaves the level', any(s['screen'] == 'GameMenu::ne
 check('main menu: Start then A shows the closing screen', any(s['screen'] == 'JJ1Scene::play' and 381 < s['L'] <= 445 for s in st))
 check('Start skips it and the game exits with code 0', code == 0 and st[-1]['L'] < 500)
 
-# upstream writes no save files (the slot list opens, nothing is stored): check A/Start work there
+# game menu "save": A opens the slot list, A writes the slot; main menu "load game" starts from it
 keys = [press(60, START), press(90, DOWN), press(120, A), press(170, A)]
 code, st, files = run(';'.join(keys), end=300)
 check('game menu "save" opens the slot list with A', any(s['screen'] == 'FileMenu::main' for s in st))
 check('A picks a slot and the level menu returns', any(s['screen'] == 'level' for s in st if s['L'] > 180))
+check('saving writes SAVE.0 in the game folder', len(files.get('SAVE.0', b'')) > 100)
+
+# the written file is what "load game" reads: the slot starts a level again
+saved = files.get('SAVE.0', b'')
+keys = [press(40, START, 3, False), press(100, DOWN, 3, False), press(140, A, 3, False),
+        press(180, A, 3, False), press(225, START, 3, False)]
+code, st, _ = run(';'.join(keys), end=320, into=False, seed={'SAVE.0': saved})
+check('main menu "load game" starts the saved level', any(s['screen'] == 'level' for s in st))
 
 # Start goes back in a sub menu
 keys = [press(60, START), press(90, DOWN), press(120, DOWN), press(150, DOWN), press(180, A),

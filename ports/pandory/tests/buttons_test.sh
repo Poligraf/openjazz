@@ -8,6 +8,6 @@ OUT=${2:-$SRC/build/host-test}
 g++ -std=c++14 -fsigned-char -Wall -o "${TMPDIR:-/tmp}/oj_keys_test" "$SRC/ports/pandory/tests/keys_test.cpp"
 "${TMPDIR:-/tmp}/oj_keys_test"
 cmake -S "$SRC" -B "$OUT" -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_CXX_FLAGS=-DPANDORY_TEST -fsigned-char" \
-	-DPANDORY=ON -DPORTABLE=ON -DSCALE=OFF -DNETWORK=OFF >/dev/null
+	-DPANDORY=ON -DPORTABLE=ON -DSCALE=OFF -DNETWORK=OFF -DCMAKE_DISABLE_FIND_PACKAGE_libxmp=ON >/dev/null
 cmake --build "$OUT" >/dev/null
 python3 "$SRC/ports/pandory/tests/check_buttons.py" "$OUT/OpenJazz" "$DATA"

@@ -46,4 +46,5 @@ sh ports/pandory/tests/text_test.sh <data folder>                     # menu tex
 
 ## Known upstream limits
 
-The in-level "save game" writes nothing (the engine has no save writer).
+Saving works (upstream code newer than the 20260301 release); saves go to the game folder.
+The build always uses the bundled libxmp-lite (`CMAKE_DISABLE_FIND_PACKAGE_libxmp`).

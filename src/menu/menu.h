@@ -23,16 +23,11 @@
 #ifndef _MENU_H
 #define _MENU_H
 
-
 #include "game/gamemode.h"
+#include "debug.h"
 
 #include "OpenJazz.h"
-
-#ifdef OJ_SDL3
-	#include <SDL3/SDL.h>
-#else
-	#include <SDL.h>
-#endif
+#include "SDL_wrapper.h"
 
 // Constants
 
@@ -42,7 +37,6 @@
 
 // Demo timeout
 #define T_DEMO 20000
-
 
 // Classes
 
@@ -63,7 +57,7 @@ class Menu {
 class FileMenu : public Menu {
 
 	public:
-		int main (bool forSaving, bool showCustom);
+		int run (bool forSaving, bool showCustom);
 
 };
 
@@ -114,7 +108,7 @@ class SetupMenu : public Menu {
 		int setupAudio    ();
 
 	public:
-		int setupMain     ();
+		int run ();
 
 };
 
@@ -136,11 +130,34 @@ class MainMenu : public Menu {
 		MainMenu  ();
 		~MainMenu ();
 
-		int main ();
+		int run ();
 		int skip (int levelNum, int worldNum);
 
 };
 
+#if OJ_DEBUG
+
+class DebugPage;
+
+/// Debug menu
+class DebugMenu : public Menu {
+
+	public:
+		DebugMenu();
+
+		int run(int page);
+		int showPage(int num);
+		int getPage() const;
+
+	private:
+		int page;
+		int numPages;
+		DebugPage *debugPage;
+};
+
+inline int DebugMenu::getPage() const { return page; }
+
+#endif
 
 // Variables
 

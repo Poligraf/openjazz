@@ -46,15 +46,11 @@
 
 static bool getSaveData(int slot, int &lvl, int &plnt, difficultyType &dffclty) {
 	// load save game
-	char* fileName = createString("SAVE.0");
-	fileName[5] += slot;
-	auto save = std::make_unique<JJ1Save>(fileName);
-	delete[] fileName;
-
-	if(save->valid) {
-		lvl = save->level;
-		plnt = save->planet;
-		dffclty = save->difficulty;
+	auto save = JJ1Save::fromSlot(slot);
+	if(save->isValid()) {
+		lvl = save->getLevel();
+		plnt = save->getPlanet();
+		dffclty = save->getDifficulty();
 
 		return true;
 	}
@@ -352,7 +348,7 @@ int GameMenu::loadGame () {
 	int ret;
 
 	while (true) {
-		ret = fileMenu->main(false, true);
+		ret = fileMenu->run(false, true);
 		if (ret < 0) return ret;
 
 		if (ret == 4) {
@@ -568,7 +564,7 @@ int GameMenu::newGameEpisode (GameModeType mode) {
 	for (count = 0; count < 10; count++) {
 
 		check = createFileName("LEVEL", 0, episodeToWorld(count));
-		exists[count] = fileExists(check, PATH_TYPE_GAME);
+		exists[count] = File::exists(check, PATH_TYPE_GAME);
 		delete[] check;
 
 		if (exists[count]) video.restoreSurfacePalette(episodeScreens[count]);
@@ -579,7 +575,7 @@ int GameMenu::newGameEpisode (GameModeType mode) {
 	if (mode == M_SINGLE) {
 
 		check = createFileName("BONUSMAP", 0);
-		exists[10] = fileExists(check, PATH_TYPE_GAME);
+		exists[10] = File::exists(check, PATH_TYPE_GAME);
 		delete[] check;
 
 	} else exists[10] = false;

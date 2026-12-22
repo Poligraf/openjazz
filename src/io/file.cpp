@@ -30,15 +30,10 @@
 #include "util.h"
 #include "io/log.h"
 
+#include "SDL_wrapper.h"
 #include <string.h>
 #include <unistd.h>
 #include <miniz.h>
-
-#ifdef OJ_SDL3
-	#include <SDL3/SDL.h>
-#else
-	#include <SDL.h>
-#endif
 
 #if !(defined(_WIN32) || defined(WII) || defined(PSP))
     #define UPPERCASE_FILENAMES
@@ -139,6 +134,65 @@ bool File::open (const char* path, const char* name, bool write) {
 
 
 /**
+ * Check if a file exists.
+ *
+ * @param fileName The file to check
+ * @param pathType Kind of directory
+ *
+ * @return Whether or not the file exists
+ */
+bool File::exists (const char * fileName, int pathType) {
+	/* FIXME: This currently duplicates code from Constructor/Destructor
+	 * and open() method. Maybe merge this into a common function.
+	 */
+
+	bool exists = false;
+
+	Path* path = gamePaths.paths;
+	while (path) {
+		// skip other paths
+		if (pathType != PATH_TYPE_ANY && (path->pathType & pathType) != pathType) {
+			path = path->next;
+			continue;
+		}
+
+		// Create the file path for the given directory
+		char *fullPath = createString(path->path, fileName);
+
+		// Open the file from the path
+		int res = access(fullPath, F_OK);
+
+#ifdef UPPERCASE_FILENAMES
+		if (res != 0) {
+			uppercaseString(fullPath + strlen(path->path));
+			res = access(fullPath, F_OK);
+		}
+#endif
+
+#ifdef LOWERCASE_FILENAMES
+		if (res != 0) {
+			lowercaseString(fullPath + strlen(path->path));
+			res = access(fullPath, F_OK);
+		}
+#endif
+
+		delete[] fullPath;
+
+		if(res == 0) {
+			exists = true;
+
+			break;
+		}
+
+		path = path->next;
+	}
+
+	return exists;
+}
+
+
+
+/**
  * Get the size of the file.
  *
  * @return The size of the file
@@ -184,6 +238,14 @@ void File::seek (int offset, bool reset) {
 
 }
 
+int File::seek (int offset, int origin) {
+	return fseek(file, offset, origin);
+}
+
+int File::read (void *buffer, int size, int count) {
+	return fread(buffer, size, count, file);
+}
+
 
 /**
  * Load an unsigned char from the file.
@@ -197,7 +259,7 @@ unsigned char File::loadChar () {
 }
 
 
-void File::storeChar (unsigned char val) {
+void File::storeChar (const unsigned char val) {
 
 	fputc(val, file);
 
@@ -245,7 +307,7 @@ unsigned short int File::loadShort (unsigned short int max) {
 }
 
 
-void File::storeShort (unsigned short int val) {
+void File::storeShort (const unsigned short int val) {
 
 	fputc(val & 255, file);
 	fputc(val >> 8, file);
@@ -272,7 +334,7 @@ signed int File::loadInt () {
 }
 
 
-void File::storeInt (signed int val) {
+void File::storeInt (const signed int val) {
 
 	unsigned int uval;
 
@@ -286,7 +348,32 @@ void File::storeInt (signed int val) {
 }
 
 
-void File::storeData (void* data, int length) {
+/**
+ * Load a string with given length from the file.
+ *
+ * @return The new string
+ */
+char * File::loadString (int length) {
+	char *string = new char[length + 1];
+	int res = fread(string, 1, length, file);
+
+	if (res != length)
+		LOG_ERROR("Could not read whole string (%d of %d bytes read)", res, length);
+
+	string[length] = '\0';
+
+	return string;
+}
+
+
+void File::storeString (const char *string) {
+	int length = strlen(string);
+
+	storeData(string, length);
+}
+
+
+void File::storeData (const void* data, int length) {
 
 	if(!forWriting) {
 		LOG_ERROR("File %s not opened for writing!", filePath);
@@ -475,25 +562,6 @@ char * File::loadFileName () {
 	}
 
 	string[length] = 0;
-
-	return string;
-}
-
-
-
-/**
- * Load a string with given length from the file.
- *
- * @return The new string
- */
-char * File::loadString (int length) {
-	char *string = new char[length + 1];
-	int res = fread(string, 1, length, file);
-
-	if (res != length)
-		LOG_ERROR("Could not read whole string (%d of %d bytes read)", res, length);
-
-	string[length] = '\0';
 
 	return string;
 }
@@ -720,6 +788,24 @@ bool PathMgr::add(char* newPath, int newPathType) {
 	return true;
 }
 
+const char *PathMgr::getTemp() {
+	Path* path = gamePaths.paths;
+
+	while (path) {
+
+		// skip other paths
+		if ((path->pathType & PATH_TYPE_TEMP) != PATH_TYPE_TEMP) {
+			path = path->next;
+			continue;
+		}
+
+		return path->path;
+
+	}
+
+	LOG_WARN("Could not find temp path");
+	return "";
+}
 
 /**
  * Create a new directory path object.
