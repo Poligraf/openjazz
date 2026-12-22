@@ -52,6 +52,9 @@
 
 #include <cstring>
 #include <argparse.h>
+#ifdef PANDORY
+	#include "pandory.h"
+#endif
 
 #if !OJ_SDL3
 	// Define some stuff to be SDL3 compatible
@@ -510,10 +513,17 @@ int loop (LoopType type, PaletteEffect* paletteEffects, bool effectsStopped) {
 	prevTicks = globalTicks;
 	globalTicks = SDL_GetTicks();
 
-	if (globalTicks - prevTicks < 4) {
+#ifdef PANDORY
+	// No vsync wait here: cap at the level's own step (16 ms) instead of 250 fps
+	const unsigned int frameMs = 16;
+#else
+	const unsigned int frameMs = 4;
+#endif
+
+	if (globalTicks - prevTicks < frameMs) {
 
 		// Limit framerate
-		SDL_Delay(4 + prevTicks - globalTicks);
+		SDL_Delay(frameMs + prevTicks - globalTicks);
 		globalTicks = SDL_GetTicks();
 
 	}
@@ -521,6 +531,10 @@ int loop (LoopType type, PaletteEffect* paletteEffects, bool effectsStopped) {
 	// Show what has been drawn
 	video.flip(globalTicks - prevTicks, paletteEffects, effectsStopped);
 
+
+#ifdef PANDORY_TEST
+	pandoryTestKeys();
+#endif
 
 	// Process system events
 	while (SDL_PollEvent(&event)) {
@@ -556,6 +570,14 @@ int loop (LoopType type, PaletteEffect* paletteEffects, bool effectsStopped) {
 	}
 
 	controls.loop();
+
+#ifdef PANDORY_TEST
+	pandoryTestState();
+#endif
+
+#ifdef PANDORY
+	if (pandoryQuit) return E_QUIT;
+#endif
 
 	if (platform->WantsExit()) return E_QUIT;
 
@@ -632,6 +654,10 @@ int main(int argc, char *argv[]) {
 
 	// Log current version
 	LOG_INFO("This is OpenJazz %s, built on %s.", oj_version, oj_date);
+
+#ifdef PANDORY
+	pandoryStart();
+#endif
 
 	// Initialise SDL
 

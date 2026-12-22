@@ -38,6 +38,11 @@
 #include "util.h"
 #include "io/log.h"
 #include <memory>
+#ifdef PANDORY
+	#include "pandory.h"
+#else
+	#define PANDORY_SCREEN(n)
+#endif
 
 static bool getSaveData(int slot, int &lvl, int &plnt, difficultyType &dffclty) {
 	// load save game
@@ -239,6 +244,7 @@ int GameMenu::newGameDifficulty (GameModeType mode, char* firstLevel) {
 	while (true) {
 
 		if (loop(NORMAL_LOOP) == E_QUIT) return E_QUIT;
+		PANDORY_SCREEN("GameMenu::newGameDifficulty");
 
 		if (controls.release(C_ESCAPE)) return E_NONE;
 
@@ -391,6 +397,7 @@ int GameMenu::loadGameCustom () {
 	while (true) {
 
 		if (loop(NORMAL_LOOP) == E_QUIT) return E_QUIT;
+		PANDORY_SCREEN("GameMenu::loadGameCustom");
 
 		if (controls.release(C_ESCAPE)) return E_NONE;
 
@@ -584,6 +591,7 @@ int GameMenu::newGameEpisode (GameModeType mode) {
 	while (true) {
 
 		if (loop(NORMAL_LOOP) == E_QUIT) return E_QUIT;
+		PANDORY_SCREEN("GameMenu::newGameEpisode");
 
 		if (controls.release(C_ESCAPE)) return E_NONE;
 

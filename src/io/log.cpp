@@ -51,7 +51,12 @@ Log::Log () {
 
 	level = LL_DEBUG;
 	quiet = false;
+#ifdef PANDORY
+	logfile = nullptr; // the launcher sends stdout and stderr to openjazz.log
+	setvbuf(stdout, nullptr, _IOLBF, 0);
+#else
 	logfile = fopen("openjazz.log", "w");
+#endif
 	color_stdout = false;
 	color_stderr = false;
 

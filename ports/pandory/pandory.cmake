@@ -1,0 +1,25 @@
+# Pandory DX build of OpenJazz. Included from the top CMakeLists.txt when -DPANDORY=ON.
+target_sources(OpenJazz PRIVATE ${CMAKE_CURRENT_LIST_DIR}/pandory.cpp)
+target_include_directories(OpenJazz PRIVATE ${CMAKE_CURRENT_LIST_DIR})
+target_compile_definitions(OpenJazz PRIVATE
+	PANDORY
+	_GNU_SOURCE=1
+	FULLSCREEN_ONLY
+	DEFAULT_SCREEN_WIDTH=320
+	DEFAULT_SCREEN_HEIGHT=240
+	# cabinet keys (ports/pandory/pandory_keys.h): A jump, B fire, C weapon, Start menu, Select pause
+	DEFAULT_KEY_JUMP=SDLK_a
+	DEFAULT_KEY_SWIM=SDLK_a
+	DEFAULT_KEY_ENTER=SDLK_a
+	DEFAULT_KEY_FIRE=SDLK_b
+	DEFAULT_KEY_CHANGE=SDLK_c
+	DEFAULT_KEY_ESCAPE=SDLK_1
+	DEFAULT_KEY_PAUSE=SDLK_i
+	DEFAULT_KEY_STATS=0
+	DEFAULT_KEY_YES=0
+	DEFAULT_KEY_NO=0
+	DEFAULT_KEY_BLASTER=0
+	DEFAULT_KEY_TOASTER=0
+	DEFAULT_KEY_MISSILE=0
+	DEFAULT_KEY_BOUNCER=0
+	DEFAULT_KEY_TNT=0)

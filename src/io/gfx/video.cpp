@@ -35,6 +35,9 @@
 #include "setup.h"
 #include "util.h"
 #include "io/log.h"
+#ifdef PANDORY
+	#include "pandory.h"
+#endif
 
 #include <string.h>
 
@@ -235,6 +238,10 @@ void Video::findResolutions () {
 		}
 
 	}
+#endif
+
+#ifdef PANDORY_TEST
+	pandoryTestSize(maxW, maxH);
 #endif
 
 	// Sanitize
@@ -483,6 +490,13 @@ bool Video::reset (int width, int height) {
 	}
 	#elif OJ_SDL2
 	SDL_RenderSetLogicalSize(renderer, renderW, renderH);
+	#ifdef PANDORY
+		#ifdef PANDORY_TEST
+	pandoryTestWindow(window);
+		#endif
+	pandoryScaleRenderer(renderer, renderW, renderH);
+	pandoryLogDisplay(renderer, renderW, renderH);
+	#endif
 
 	Uint32 format = SDL_MasksToPixelFormatEnum(canvas->format->BitsPerPixel,
 		canvas->format->Rmask, canvas->format->Gmask, canvas->format->Bmask, canvas->format->Amask);
@@ -761,6 +775,9 @@ void Video::flip (int mspf, PaletteEffect* paletteEffects, bool effectsStopped) 
 	}
 	SDL_RenderPresent(renderer);
 #elif OJ_SDL2
+#ifdef PANDORY
+	pandoryFrameBegin();
+#endif
 #if defined(SCALE)
 	if(scaleFactor > MIN_SCALE && scaleMethod == scalerType::Scale2x) {
 		// scale 32 bit screen surface
@@ -788,7 +805,13 @@ void Video::flip (int mspf, PaletteEffect* paletteEffects, bool effectsStopped) 
 	} else {
 		SDL_RenderCopy(renderer, texture, nullptr, nullptr);
 	}
+	#ifdef PANDORY_TEST
+	pandoryTestShot(renderer);
+	#endif
 	SDL_RenderPresent(renderer);
+	#ifdef PANDORY
+	pandoryFrameEnd();
+	#endif
 #else
 	SDL_Flip(screen);
 #endif
@@ -848,6 +871,9 @@ void Video::moviePlayback (bool status) {
 	SDL_SetRenderLogicalPresentation(renderer, canvasW, canvasH, SDL_LOGICAL_PRESENTATION_LETTERBOX);
 	#else
 	SDL_RenderSetLogicalSize(renderer, canvasW, canvasH);
+	#ifdef PANDORY
+	pandoryScaleRenderer(renderer, canvasW, canvasH);
+	#endif
 	#endif
 #else
 	(void)status;

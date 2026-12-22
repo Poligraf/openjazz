@@ -36,6 +36,11 @@
 #include "setup.h"
 #include "util.h"
 #include "platforms/platforms.h"
+#ifdef PANDORY
+	#include "pandory.h"
+#else
+	#define PANDORY_SCREEN(n)
+#endif
 
 #ifndef NO_KEYBOARD_CFG
 /**
@@ -53,6 +58,7 @@ int SetupMenu::setupKeyboard () {
 	while (true) {
 
 		int character = loop(SET_KEY_LOOP);
+		PANDORY_SCREEN("SetupMenu::setupKeyboard");
 
 		if (character == E_QUIT) return E_QUIT;
 
@@ -145,6 +151,7 @@ int SetupMenu::setupJoystick () {
 	while (true) {
 
 		int control = loop(SET_JOYSTICK_LOOP);
+		PANDORY_SCREEN("SetupMenu::setupJoystick");
 
 		if (control == E_QUIT) return E_QUIT;
 
@@ -422,6 +429,7 @@ int SetupMenu::setupVideo () {
 	while (true) {
 
 		if (loop(NORMAL_LOOP) == E_QUIT) return E_QUIT;
+		PANDORY_SCREEN("SetupMenu::setupVideo");
 
 		if (controls.release(C_ESCAPE)) return E_NONE;
 
@@ -575,6 +583,7 @@ int SetupMenu::setupAudio () {
 	while (true) {
 
 		if (loop(NORMAL_LOOP) == E_QUIT) return E_QUIT;
+		PANDORY_SCREEN("SetupMenu::setupAudio");
 
 		if (controls.release(C_ESCAPE)) return E_NONE;
 

@@ -37,6 +37,9 @@
 #include "jj1bullet.h"
 #include "event/jj1event.h"
 #include "jj1level.h"
+#ifdef PANDORY
+	#include "pandory.h"
+#endif
 #include "jj1levelplayer.h"
 #include "jj1/jj1episodeutils.h"
 
@@ -768,6 +771,10 @@ int JJ1Level::play () {
 
 		int ret = loop(pmenu, option, pmessage);
 		if (ret < 0) return ret;
+#ifdef PANDORY_TEST
+		pandoryLevelState(pmenu, pmessage, FTOI(levelPlayer->getX()), FTOI(levelPlayer->getY()),
+			localPlayer->getAmmoType(), option);
+#endif
 
 		// Check if level has been won
 		if (game && returnTime && (ticks > returnTime)) {

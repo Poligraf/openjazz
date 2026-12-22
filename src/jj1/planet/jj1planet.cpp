@@ -34,6 +34,11 @@
 #include "util.h"
 
 #include <string.h>
+#ifdef PANDORY
+	#include "pandory.h"
+#else
+	#define PANDORY_SCREEN(n)
+#endif
 
 
 /**
@@ -134,6 +139,7 @@ int JJ1Planet::play () {
 	while (true) {
 
 		if (loop(NORMAL_LOOP) == E_QUIT) return E_QUIT;
+		PANDORY_SCREEN("JJ1Planet::play");
 
 		if (controls.release(C_ESCAPE) || controls.wasCursorReleased()) return E_NONE;
 

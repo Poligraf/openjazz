@@ -38,6 +38,11 @@
 
 #include <string.h>
 #include <algorithm> // std::find_if
+#ifdef PANDORY
+	#include "pandory.h"
+#else
+	#define PANDORY_SCREEN(n)
+#endif
 
 
 /**
@@ -285,6 +290,7 @@ int JJ1Scene::play () {
 		bool downOrRight = false;
 		int x, y;
 
+		PANDORY_SCREEN("JJ1Scene::play");
 		if (loop(NORMAL_LOOP, paletteEffect) == E_QUIT) {
 
 			if (paletteEffect) delete paletteEffect;

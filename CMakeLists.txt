@@ -238,6 +238,12 @@ if(ENABLE_JJ2)
 	target_compile_definitions(OpenJazz PRIVATE ENABLE_JJ2)
 endif()
 
+# Pandory DX
+option(PANDORY "Build for the Pandory DX" OFF)
+if(PANDORY)
+	include(${CMAKE_CURRENT_LIST_DIR}/ports/pandory/pandory.cmake)
+endif()
+
 # version
 
 string(TIMESTAMP OJ_DATE "%Y-%m-%d")

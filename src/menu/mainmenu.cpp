@@ -40,6 +40,11 @@
 
 #include <miniz.h>
 #include <time.h>
+#ifdef PANDORY
+	#include "pandory.h"
+#else
+	#define PANDORY_SCREEN(n)
+#endif
 
 
 /**
@@ -307,6 +312,7 @@ int MainMenu::main () {
 	while (true) {
 
 		if (loop(NORMAL_LOOP) == E_QUIT) return E_QUIT;
+		PANDORY_SCREEN("MainMenu::main");
 
 		if (controls.release(C_ESCAPE)) option = 5;
 

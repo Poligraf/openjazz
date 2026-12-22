@@ -26,6 +26,11 @@
 #include "loop.h"
 #include "util.h"
 #include <memory>
+#ifdef PANDORY
+	#include "pandory.h"
+#else
+	#define PANDORY_SCREEN(n)
+#endif
 
 int FileMenu::main (bool forSaving, bool showCustom) {
 	int x, y;
@@ -62,6 +67,7 @@ int FileMenu::main (bool forSaving, bool showCustom) {
 	while (true) {
 
 		if (loop(NORMAL_LOOP) == E_QUIT) return E_QUIT;
+		PANDORY_SCREEN("FileMenu::main");
 
 		if (controls.release(C_ESCAPE)) return E_RETURN;
 

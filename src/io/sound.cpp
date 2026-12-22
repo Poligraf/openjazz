@@ -33,6 +33,7 @@
 	#include <SDL_audio.h>
 #endif
 #include <psmplug.h>
+#include <cstdlib>
 #include <cstring>
 #include <cassert>
 
@@ -216,8 +217,24 @@ void openAudio () {
 	asDesired.userdata = nullptr;
 
 	#if OJ_SDL2
+	#ifdef PANDORY
+	// 16-bit only (float plays as static on the device); retry while another program holds the card
+	for (int attempt = 0; attempt < 6; attempt++) {
+		if (attempt == 3) unsetenv("AUDIODEV"); // then try the other choice
+		audioDevice = SDL_OpenAudioDevice(nullptr, 0, &asDesired, &audioSpec,
+			SDL_AUDIO_ALLOW_FREQUENCY_CHANGE);
+		if (audioDevice) break;
+		LOG_WARN("audio: open failed: %s", SDL_GetError());
+		SDL_Delay(300);
+	}
+	if (audioDevice)
+		LOG_INFO("audio: opened, device %d Hz, %d channels, format 0x%04x, %d frames a buffer (%s), AUDIODEV=%s",
+			audioSpec.freq, audioSpec.channels, audioSpec.format, audioSpec.samples,
+			SDL_GetCurrentAudioDriver(), getenv("AUDIODEV") ? getenv("AUDIODEV") : "(unset)");
+	#else
 	audioDevice = SDL_OpenAudioDevice(nullptr, 0, &asDesired, &audioSpec,
 		SDL_AUDIO_ALLOW_ANY_CHANGE);
+	#endif
 
 	if(!audioDevice || SDL_AUDIO_ISFLOAT(audioSpec.format) ||
 		(SDL_AUDIO_BITSIZE(audioSpec.format) != 8 && SDL_AUDIO_BITSIZE(audioSpec.format) != 16)) {

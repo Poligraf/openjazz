@@ -38,6 +38,11 @@
 #include "platforms/platforms.h"
 
 #include <string.h>
+#ifdef PANDORY
+	#include "pandory.h"
+#else
+	#define PANDORY_SCREEN(n)
+#endif
 
 
 /**
@@ -67,6 +72,7 @@ int Menu::message (const char* text) {
 	while (true) {
 
 		if (loop(NORMAL_LOOP) == E_QUIT) return E_QUIT;
+		PANDORY_SCREEN("Menu::message");
 
 		if (controls.release(C_ENTER) || controls.release(C_ESCAPE) || controls.wasCursorReleased())
 			return E_NONE;
@@ -113,6 +119,7 @@ int Menu::generic (const char *title, const char** optionNames, int options, int
 	while (true) {
 
 		if (loop(NORMAL_LOOP) == E_QUIT) return E_QUIT;
+		PANDORY_SCREEN("Menu::generic");
 
 		if (controls.release(C_ESCAPE)) return E_RETURN;
 
@@ -237,6 +244,7 @@ int Menu::textInput (const char* request, char*& text, bool ip) {
 	while (true) {
 
 		int character = loop(TYPING_LOOP);
+		PANDORY_SCREEN("Menu::textInput");
 
 		if (character == E_QUIT) {
 

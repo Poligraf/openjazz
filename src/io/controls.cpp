@@ -33,6 +33,13 @@
 #include "gfx/video.h"
 #include "platforms/platforms.h"
 #include "loop.h"
+#ifdef PANDORY
+	#include "io/log.h"
+	#include "pandory.h"
+	#include "pandory_keys.h"
+
+	static PandoryKeys pandoryHeld = { false, false };
+#endif
 
 #if !OJ_SDL3
 	// Define some stuff to be SDL3 compatible
@@ -280,6 +287,10 @@ void Controls::init() {
 #else
 	if (SDL_NumJoysticks() > 0) SDL_JoystickOpen(0);
 #endif
+#ifdef PANDORY
+	for (int i = 0; i < SDL_NumJoysticks(); i++)
+		LOG_INFO("Joystick %d: %s", i, SDL_JoystickNameForIndex(i));
+#endif
 }
 
 void Controls::deinit() {
@@ -477,13 +488,28 @@ int Controls::update (SDL_Event *event, LoopType type) {
 			if (type == TYPING_LOOP) return event->key.key;
 #else
 		case SDL_KEYDOWN:
-			if (type == SET_KEY_LOOP) return event->key.keysym.sym;
+		{
+			int sym = event->key.keysym.sym;
+#ifdef PANDORY
+			static int logged = 0;
+			if (!event->key.repeat && logged < 24) {
+				logged++;
+				LOG_INFO("key: scancode %d", event->key.keysym.scancode);
+			}
+			sym = pandoryKey(pandoryHeld, sym, true, pandoryQuit);
+#endif
+			if (type == SET_KEY_LOOP) return sym;
 
 			for (count = 0; count < CONTROLS; count++)
-				if (event->key.keysym.sym == keys[count].key)
+				if (sym == keys[count].key)
 					keys[count].pressed = true;
 
-			if (type == TYPING_LOOP) return event->key.keysym.sym;
+#ifdef PANDORY
+			if (type == TYPING_LOOP && !pandoryCabinetKey(sym)) return sym;
+#else
+			if (type == TYPING_LOOP) return sym;
+#endif
+		}
 #endif
 
 			break;
@@ -495,9 +521,15 @@ int Controls::update (SDL_Event *event, LoopType type) {
 					keys[count].pressed = false;
 #else
 		case SDL_KEYUP:
+		{
+			int sym = event->key.keysym.sym;
+#ifdef PANDORY
+			sym = pandoryKey(pandoryHeld, sym, false, pandoryQuit);
+#endif
 			for (count = 0; count < CONTROLS; count++)
-				if (event->key.keysym.sym == keys[count].key)
+				if (sym == keys[count].key)
 					keys[count].pressed = false;
+		}
 #endif
 
 			break;
